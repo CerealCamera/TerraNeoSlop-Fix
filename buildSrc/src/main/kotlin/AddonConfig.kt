@@ -11,6 +11,12 @@ import kotlin.streams.asStream
  * Configures a directory where addons will be put.
  */
 fun Project.addonDir(dir: File, task: Task) {
+    forSubProjects(":common:addons") {
+        tasks.named("shadowJar", ShadowJar::class.java) {
+            relocate("com.github.benmanes.caffeine", "com.dfsek.terra.lib.caffeine")
+        }
+    }
+    
     val moveAddons = tasks.register("moveAddons" + task.name) {
         dependsOn("compileAddons")
         doLast {
@@ -23,6 +29,7 @@ fun Project.addonDir(dir: File, task: Task) {
             }
             forSubProjects(":common:addons") {
                 val jar = tasks.named("shadowJar").get() as ShadowJar
+                jar.relocate("com.github.benmanes.caffeine", "com.dfsek.terra.lib.caffeine")
                 
                 val boot = if (extra.has("bootstrap") && extra.get("bootstrap") as Boolean) "bootstrap/" else ""
                 val target = File(dir, boot + jar.archiveFileName.get())
